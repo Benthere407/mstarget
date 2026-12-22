@@ -5,7 +5,8 @@ client, which loads Ashita addons.
 Multisend turns [t] into the sender's target's server id, so the other characters get a line like
   /ma "Stone II" 16988193
 CatsEye's Shorthand refuses actions by mob id, so this addon catches those lines, targets that entity, and runs the
-line again with <t>.
+line again with <t>. An id that is you or a party or alliance member is run with <me>, <p1>, ... instead, and your
+target stays where it is.
 
 The main character MUST be targeting the mob for the alts to act on it. Mobs CAN NOT be targeted by typing a mob id.
 
@@ -23,7 +24,7 @@ Load it on every character, the main included:
 
 addon.name    = 'mstarget'
 addon.author  = 'Benthere'
-addon.version = '1.3'
+addon.version = '1.4'
 addon.desc    = 'Turns Multisend [t] server-id targets into <t> so they work with Shorthand loaded.'
 addon.link    = ''
 
@@ -53,6 +54,21 @@ local MULTISEND = {
 -- The id we last rewrote and when. If <t> comes back to us as that same id (Shorthand turning it into an id again),
 -- we let it through rather than going round in circles.
 local last_id, last_time = nil, 0
+
+-- The placeholder for you or a party or alliance member with that server id (<me>, <p1>-<p5>, <a10>-<a15>,
+-- <a20>-<a25>), nil for anyone else. Those are aimed without touching your target: SidekickCP sends its heals and
+-- buffs by server id, yours included, and moving your target there left it stuck on you.
+local function member_tag(id)
+    local party = AshitaCore:GetMemoryManager():GetParty()
+    for slot = 0, 17 do
+        if party:GetMemberIsActive(slot) == 1 and party:GetMemberServerId(slot) == id then
+            if slot == 0 then return '<me>' end
+            if slot <= 5 then return '<p' .. slot .. '>' end
+            return ('<a%d%d>'):format(1 + math.floor((slot - 6) / 6), (slot - 6) % 6)
+        end
+    end
+    return nil
+end
 
 -- The entity index with that server id, nil when the client doesn't know one.
 local function find_index(id)
@@ -100,7 +116,8 @@ ashita.events.register('command', 'mstarget_command', function (e)
     end
 
     -- Typed lines are the player's own: a typed mob id stays as the game and Shorthand treat it.
-    if not enabled or not e.injected or not ACTIONS[word] then
+    -- A line another addon already took (SidekickCP holding it until a cast lands) is that addon's to send.
+    if not enabled or not e.injected or e.blocked or not ACTIONS[word] then
         return
     end
 
@@ -124,16 +141,21 @@ ashita.events.register('command', 'mstarget_command', function (e)
 
     e.blocked = true
 
-    local index = find_index(id)
-    if index == nil then
-        print(('mstarget: %d is not in range here.'):format(id))
-        return
+    local rewritten
+    local tag = member_tag(id)
+    if tag ~= nil then
+        rewritten = head .. ' ' .. tag
+    else
+        local index = find_index(id)
+        if index == nil then
+            print(('mstarget: %d is not in range here.'):format(id))
+            return
+        end
+        AshitaCore:GetMemoryManager():GetTarget():SetTarget(index, false)
+        rewritten = head .. ' <t>'
     end
 
-    AshitaCore:GetMemoryManager():GetTarget():SetTarget(index, false)
-
     last_id, last_time = id, now
-    local rewritten = head .. ' <t>'
     if debug then
         print('mstarget: ' .. line .. '  ->  ' .. rewritten)
     end

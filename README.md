@@ -25,12 +25,17 @@ other way round: Shorthand stays loaded, and each receiving character targets th
 - **Mob ids can't be sent by hand.** On the sending character, a typed or macro Multisend line that ends in a mob id
   (`/mss /ma "Stone II" 16988193`) is stopped before it goes out. Only `[t]`, filled in from a target you picked
   yourself, gets through. This check is always on.
+- **Your target only moves for mobs.** A line aimed at you or a party or alliance member by server id (SidekickCP
+  sends its heals and buffs that way) is run with `<me>`, `<p1>`-`<p5>` or `<a10>`-`<a25>` instead, so your target
+  stays on the mob. A line another addon already took (SidekickCP holding it until your cast lands) is left alone.
 - **Not for claiming NMs.** CatsEyeXI's rules forbid claiming with Shorthand or anything that acts on a mob without
   manually targeting it. Turn mstarget off at NM camps.
 
 ## Install
 
-Copy the `mstarget` folder into your addons folder:
+Download `mstarget-v<version>.zip` from the
+[latest release](https://github.com/Benthere407/mstarget/releases/latest) (not "Source code") and unzip it into your
+addons folder, so that `mstarget.lua` ends up in:
 
 | Client | Folder |
 |--------|--------|
@@ -87,5 +92,6 @@ working on your client: open an issue.
 
 ## Status
 
-Version 1.3, ported to Ashita v4's API (`ashita.events`, `AshitaCore`). Version 1.2 (VanaCore's own API) was tested on
-an LSB test server; 1.3 has not been tested in game yet.
+Version 1.4: ids of you and your party or alliance no longer move your target (1.3 left it stuck on you while
+SidekickCP was loaded). 1.3 ported it to Ashita v4's API (`ashita.events`, `AshitaCore`). Version 1.2 (VanaCore's own
+API) was tested on an LSB test server; 1.3 and 1.4 have not been tested in game yet.
